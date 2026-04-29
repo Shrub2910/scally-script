@@ -835,8 +835,8 @@
 3221 9572674 1773075439000000000 fda67b74062c7f535bb0a6d0f1fe74fb 1 std/crypto/codecs/asn1/der/ArrayListReverse.zig
 1383 10093100 1777498272307741834 b3b6edc3cfbe01e0cd5477ad3fb526c1 0 /home/Isaac/zig-projects/scally_script/src/main.zig
 2186 10092613 1777496032697516758 d1f77c6478ee392571456ae8c9f82914 0 /home/Isaac/zig-projects/scally_script/src/bytecodebuilder.zig
-446 10092735 1777502835923438060 b6b3c4bf19dc5f3a96edbc8cf9f79d99 0 /home/Isaac/zig-projects/scally_script/src/instruction.zig
-5045 10092846 1777503134357303158 d56ba6b2b6ff3411cfb3b4c469db5e24 0 /home/Isaac/zig-projects/scally_script/src/vm.zig
+510 10093105 1777504602437617604 2176f41f06fc87b3a48d996b1607b315 0 /home/Isaac/zig-projects/scally_script/src/instruction.zig
+5984 10092846 1777505193633690742 565e909127a4c863d8fe1348a8c26f20 0 /home/Isaac/zig-projects/scally_script/src/vm.zig
 99 10092940 1777495074224837971 abfc438aa0ae159ea03d261deb6e014a 0 /home/Isaac/zig-projects/scally_script/src/value.zig
 424 10092727 1777424093664799503 24997ab82a31690db9b4a464147c114b 0 /home/Isaac/zig-projects/scally_script/src/prototype.zig
 294 10092608 1777423780964132002 5aac2c2ddcbe4799f81710ccec7df914 0 /home/Isaac/zig-projects/scally_script/src/callinfo.zig

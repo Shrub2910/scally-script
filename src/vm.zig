@@ -112,7 +112,15 @@ pub const VM = struct {
 
                     self.setRegister(register, Value{ .number = @as(f64, (@floatFromInt(value))) });
                 },
-                Instruction.Opcode.add, Instruction.Opcode.subtract, Instruction.Opcode.multiply, Instruction.Opcode.divide => {
+                Instruction.Opcode.add,
+                Instruction.Opcode.subtract,
+                Instruction.Opcode.multiply,
+                Instruction.Opcode.divide,
+                Instruction.Opcode.less,
+                Instruction.Opcode.less_equals,
+                Instruction.Opcode.equals,
+                Instruction.Opcode.not_equals,
+                => {
                     const a: *Value = self.getRegister(instruction.operand.abc.a);
                     const b: *Value = self.getRegister(instruction.operand.abc.b);
                     const c: *Value = self.getRegister(instruction.operand.abc.c);
@@ -126,8 +134,21 @@ pub const VM = struct {
                         Instruction.Opcode.subtract => Value{ .number = b.number - c.number },
                         Instruction.Opcode.multiply => Value{ .number = b.number * c.number },
                         Instruction.Opcode.divide => Value{ .number = b.number / c.number },
+                        Instruction.Opcode.less => Value{ .boolean = b.number < c.number },
+                        Instruction.Opcode.less_equals => Value{ .boolean = b.number <= c.number },
+                        Instruction.Opcode.equals => Value{ .boolean = std.meta.eql(b, c) },
+                        Instruction.Opcode.not_equals => Value{ .boolean = !std.meta.eql(b, c) },
                         else => unreachable,
                     };
+                },
+                Instruction.Opcode.not => {
+                    const a: *Value = self.getRegister(instruction.operand.ad.a);
+
+                    if (a.* != .boolean) {
+                        return RuntimeError.type_error;
+                    }
+
+                    a.boolean = !a.boolean;
                 },
             }
         }

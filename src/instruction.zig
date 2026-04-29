@@ -6,6 +6,11 @@ pub const Opcode = enum(u8) {
     subtract,
     multiply,
     divide,
+    equals,
+    not_equals,
+    less,
+    less_equals,
+    not,
 };
 
 pub const ABC = packed struct {
