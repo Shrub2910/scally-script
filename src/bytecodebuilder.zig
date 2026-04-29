@@ -1,0 +1,60 @@
+const std = @import("std");
+const Value = @import("value.zig").Value;
+const Instruction = @import("instruction.zig");
+const Prototype = @import("prototype.zig").Prototype;
+pub const ByteCodeBuilder = struct {
+    allocator: std.mem.Allocator,
+    constants: std.ArrayList(Value),
+    instructions: std.ArrayList(Instruction.Instruction),
+
+    pub fn init(allocator: std.mem.Allocator) ByteCodeBuilder {
+        const byte_code_builder = ByteCodeBuilder{
+            .allocator = allocator,
+            .constants = .empty,
+            .instructions = .empty,
+        };
+
+        return byte_code_builder;
+    }
+
+    pub fn finalize(self: *ByteCodeBuilder, arity: u8, register_count: u8) !Prototype {
+        const prototype = Prototype{
+            .arity = arity,
+            .constants = try self.constants.toOwnedSlice(self.allocator),
+            .instructions = try self.instructions.toOwnedSlice(self.allocator),
+            .register_count = register_count,
+        };
+
+        return prototype;
+    }
+
+    pub fn emitABC(self: *ByteCodeBuilder, opcode: Instruction.Opcode, a: u8, b: u8, c: u8, aux: u32) !void {
+        const instruction = Instruction.Instruction{ .opcode = opcode, .operand = Instruction.ABC{
+            .a = a,
+            .b = b,
+            .c = c,
+            .aux = aux,
+        } };
+
+        try self.instructions.append(self.allocator, instruction);
+    }
+
+    pub fn emitAD(self: *ByteCodeBuilder, opcode: Instruction.Opcode, a: u8, d: u48) !void {
+        const instruction = Instruction.Instruction{ .opcode = opcode, .operand = Instruction.AD{
+            .a = a,
+            .d = d,
+        } };
+
+        try self.instructions.append(self.allocator, instruction);
+    }
+
+    pub fn emitE(self: *ByteCodeBuilder, opcode: Instruction.Opcode, e: u56) !void {
+        const instruction = Instruction.Instruction{ .opcode = opcode, .operand = .{ .e = e } };
+
+        try self.instructions.append(self.allocator, instruction);
+    }
+
+    pub fn addConstant(self: *ByteCodeBuilder, constant: Value) !void {
+        try self.constants.append(self.allocator, constant);
+    }
+};
