@@ -9,9 +9,13 @@ pub fn main() !void {
     defer _ = gpa.deinit();
 
     var byte_code_builder = ByteCodebuilder.init(allocator);
+    try byte_code_builder.emitAD(Opcode.load_integer, 0, 6969);
+    try byte_code_builder.emitAD(Opcode.echo, 0, 0);
     try byte_code_builder.emitE(Opcode.halt, 0);
 
-    const main_function = try byte_code_builder.finalize(0, 0);
+    const main_function = try byte_code_builder.finalize(0, 1);
+
+    std.debug.print("Instructions generated: {}\n", .{main_function.instructions.len});
 
     var vm = try VM.init(allocator, main_function);
     defer vm.deinit();

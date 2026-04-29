@@ -29,27 +29,27 @@ pub const ByteCodeBuilder = struct {
     }
 
     pub fn emitABC(self: *ByteCodeBuilder, opcode: Instruction.Opcode, a: u8, b: u8, c: u8, aux: u32) !void {
-        const instruction = Instruction.Instruction{ .opcode = opcode, .operand = Instruction.ABC{
+        const instruction = Instruction.Instruction{ .opcode = opcode, .operand = Instruction.Operand{ .abc = Instruction.ABC{
             .a = a,
             .b = b,
             .c = c,
             .aux = aux,
-        } };
+        } } };
 
         try self.instructions.append(self.allocator, instruction);
     }
 
-    pub fn emitAD(self: *ByteCodeBuilder, opcode: Instruction.Opcode, a: u8, d: u48) !void {
-        const instruction = Instruction.Instruction{ .opcode = opcode, .operand = Instruction.AD{
+    pub fn emitAD(self: *ByteCodeBuilder, opcode: Instruction.Opcode, a: u8, d: i48) !void {
+        const instruction = Instruction.Instruction{ .opcode = opcode, .operand = Instruction.Operand{ .ad = Instruction.AD{
             .a = a,
             .d = d,
-        } };
+        } } };
 
         try self.instructions.append(self.allocator, instruction);
     }
 
-    pub fn emitE(self: *ByteCodeBuilder, opcode: Instruction.Opcode, e: u56) !void {
-        const instruction = Instruction.Instruction{ .opcode = opcode, .operand = .{ .e = e } };
+    pub fn emitE(self: *ByteCodeBuilder, opcode: Instruction.Opcode, e: i56) !void {
+        const instruction = Instruction.Instruction{ .opcode = opcode, .operand = Instruction.Operand{ .e = e } };
 
         try self.instructions.append(self.allocator, instruction);
     }

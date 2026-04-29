@@ -18,12 +18,12 @@ pub const VM = struct {
         });
     }
 
-    pub fn getCurrentCallInfo(self: *VM) CallInfo {
-        return self.call_info_stack.items[self.call_info_stack.items.len - 1];
+    pub fn getCurrentCallInfo(self: *VM) *CallInfo {
+        return &self.call_info_stack.items[self.call_info_stack.items.len - 1];
     }
 
     pub fn getNextInstruction(self: *VM) Instruction.Instruction {
-        var call_info = self.getCurrentCallInfo();
+        var call_info: *CallInfo = self.getCurrentCallInfo();
         const instruction: Instruction.Instruction = call_info.program_counter[0];
         call_info.program_counter += 1;
         return instruction;
@@ -63,6 +63,18 @@ pub const VM = struct {
         self.stack.deinit(self.allocator);
     }
 
+    fn getRegister(self: *VM, index: u8) *Value {
+        const call_info = self.getCurrentCallInfo();
+        const value = &call_info.bottom[index];
+
+        return value;
+    }
+
+    fn setRegister(self: *VM, index: u8, value: Value) void {
+        const call_info = self.getCurrentCallInfo();
+        call_info.bottom[index] = value;
+    }
+
     pub fn run(self: *VM) void {
         while (true) {
             const instruction = self.getNextInstruction();
@@ -71,6 +83,29 @@ pub const VM = struct {
             switch (opcode) {
                 Instruction.Opcode.halt => {
                     return;
+                },
+                Instruction.Opcode.echo => {
+                    const value: *Value = self.getRegister(instruction.operand.ad.a);
+                    switch (value.*) {
+                        .number => {
+                            std.debug.print("Number: {}\n", .{value.number});
+                        },
+                        .character => {
+                            std.debug.print("Character: {c}\n", .{value.character});
+                        },
+                        .boolean => {
+                            std.debug.print("Boolean: {}\n", .{value.boolean});
+                        },
+                        .nil => {
+                            std.debug.print("Nil\n", .{});
+                        },
+                    }
+                },
+                Instruction.Opcode.load_integer => {
+                    const register = instruction.operand.ad.a;
+                    const value: i48 = instruction.operand.ad.d;
+
+                    self.setRegister(register, Value{ .number = @as(f64, (@floatFromInt(value))) });
                 },
             }
         }

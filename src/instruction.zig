@@ -1,5 +1,7 @@
 pub const Opcode = enum(u8) {
     halt = 0,
+    echo,
+    load_integer,
 };
 
 pub const ABC = packed struct {
@@ -14,7 +16,7 @@ pub const AD = packed struct {
     d: i48,
 };
 
-pub const E = u56;
+pub const E = i56;
 
 pub const Operand = packed union {
     abc: ABC,
