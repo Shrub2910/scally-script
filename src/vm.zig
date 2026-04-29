@@ -3,6 +3,11 @@ const CallInfo = @import("callinfo.zig").CallInfo;
 const Value = @import("value.zig").Value;
 const Prototype = @import("prototype.zig").Prototype;
 const Instruction = @import("instruction.zig");
+
+const RuntimeError = error{
+    type_error,
+};
+
 pub const VM = struct {
     allocator: std.mem.Allocator,
     call_info_stack: std.ArrayList(CallInfo),
@@ -75,7 +80,7 @@ pub const VM = struct {
         call_info.bottom[index] = value;
     }
 
-    pub fn run(self: *VM) void {
+    pub fn run(self: *VM) !void {
         while (true) {
             const instruction = self.getNextInstruction();
 
@@ -106,6 +111,23 @@ pub const VM = struct {
                     const value: i48 = instruction.operand.ad.d;
 
                     self.setRegister(register, Value{ .number = @as(f64, (@floatFromInt(value))) });
+                },
+                Instruction.Opcode.add, Instruction.Opcode.subtract, Instruction.Opcode.multiply, Instruction.Opcode.divide => {
+                    const a: *Value = self.getRegister(instruction.operand.abc.a);
+                    const b: *Value = self.getRegister(instruction.operand.abc.b);
+                    const c: *Value = self.getRegister(instruction.operand.abc.c);
+
+                    if (b.* != .number or c.* != .number) {
+                        return RuntimeError.type_error;
+                    }
+
+                    a.* = switch (opcode) {
+                        Instruction.Opcode.add => Value{ .number = b.number + c.number },
+                        Instruction.Opcode.subtract => Value{ .number = b.number - c.number },
+                        Instruction.Opcode.multiply => Value{ .number = b.number * c.number },
+                        Instruction.Opcode.divide => Value{ .number = b.number / c.number },
+                        else => unreachable,
+                    };
                 },
             }
         }

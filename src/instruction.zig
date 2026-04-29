@@ -2,6 +2,10 @@ pub const Opcode = enum(u8) {
     halt = 0,
     echo,
     load_integer,
+    add,
+    subtract,
+    multiply,
+    divide,
 };
 
 pub const ABC = packed struct {
