@@ -9,18 +9,13 @@ pub fn main() !void {
     defer _ = gpa.deinit();
 
     var byte_code_builder = ByteCodebuilder.init(allocator);
-    try byte_code_builder.emitAD(Opcode.load_integer, 0, 6969);
-    try byte_code_builder.emitAD(Opcode.load_integer, 1, 420420);
-    try byte_code_builder.emitABC(Opcode.add, 2, 0, 1, 0);
-    try byte_code_builder.emitABC(Opcode.subtract, 3, 0, 1, 0);
-    try byte_code_builder.emitABC(Opcode.multiply, 4, 0, 1, 0);
-    try byte_code_builder.emitABC(Opcode.divide, 5, 0, 1, 0);
+    try byte_code_builder.emitAD(Opcode.load_integer, 0, 0);
+    try byte_code_builder.emitAD(Opcode.load_integer, 1, 1);
+    try byte_code_builder.emitAD(Opcode.load_integer, 2, 10);
     try byte_code_builder.emitAD(Opcode.echo, 0, 0);
-    try byte_code_builder.emitAD(Opcode.echo, 1, 0);
-    try byte_code_builder.emitAD(Opcode.echo, 2, 0);
-    try byte_code_builder.emitAD(Opcode.echo, 3, 0);
-    try byte_code_builder.emitAD(Opcode.echo, 4, 0);
-    try byte_code_builder.emitAD(Opcode.echo, 5, 0);
+    try byte_code_builder.emitABC(Opcode.add, 0, 0, 1, 0);
+    try byte_code_builder.emitABC(Opcode.less_equals, 3, 0, 2, 0);
+    try byte_code_builder.emitAD(Opcode.jump_equals, 3, -4);
     try byte_code_builder.emitE(Opcode.halt, 0);
 
     const main_function = try byte_code_builder.finalize(0, 1);

@@ -11,6 +11,9 @@ pub const Opcode = enum(u8) {
     less,
     less_equals,
     not,
+    jump,
+    jump_equals,
+    jump_not_equals,
 };
 
 pub const ABC = packed struct {

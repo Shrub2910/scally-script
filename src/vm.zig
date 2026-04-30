@@ -150,6 +150,20 @@ pub const VM = struct {
 
                     a.boolean = !a.boolean;
                 },
+                Instruction.Opcode.jump => {
+                    self.getCurrentCallInfo().program_counter += @as(usize, @bitCast(@as(isize, instruction.operand.e)));
+                },
+                Instruction.Opcode.jump_equals, Instruction.Opcode.jump_not_equals => {
+                    const a: *Value = self.getRegister(instruction.operand.ad.a);
+
+                    if (a.* != .boolean) {
+                        return RuntimeError.type_error;
+                    }
+
+                    if (a.boolean and opcode == .jump_equals or !a.boolean and opcode == .jump_not_equals) {
+                        self.getCurrentCallInfo().program_counter += @as(usize, @bitCast(@as(isize, instruction.operand.ad.d)));
+                    }
+                },
             }
         }
     }
