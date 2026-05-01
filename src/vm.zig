@@ -3,6 +3,10 @@ const CallInfo = @import("callinfo.zig").CallInfo;
 const Value = @import("value.zig").Value;
 const Prototype = @import("prototype.zig").Prototype;
 const Instruction = @import("instruction.zig");
+const Upvalue = @import("object.zig").Upvalue;
+const ObjectHeader = @import("object.zig").ObjectHeader;
+
+const GC_THRESHOLD: comptime_int = 1024;
 
 const RuntimeError = error{
     type_error,
@@ -13,6 +17,10 @@ pub const VM = struct {
     call_info_stack: std.ArrayList(CallInfo),
     function_prototypes: std.ArrayList(Prototype),
     stack: std.ArrayList(Value),
+    upvalues: std.ArrayList(Upvalue),
+    objects: ?*ObjectHeader,
+    bytes_allocated: u64,
+    threshold: u64,
 
     pub fn callFunction(self: *VM, function: *Prototype) !void {
         try self.call_info_stack.append(self.allocator, CallInfo{
@@ -39,7 +47,11 @@ pub const VM = struct {
             .allocator = allocator,
             .call_info_stack = .empty,
             .stack = .empty,
+            .upvalues = .empty,
             .function_prototypes = .empty,
+            .objects = null,
+            .bytes_allocated = 0,
+            .threshold = GC_THRESHOLD,
         };
 
         try vm.stack.appendNTimes(allocator, Value.nil, 1024);
@@ -80,6 +92,21 @@ pub const VM = struct {
         call_info.bottom[index] = value;
     }
 
+    fn mark(self: *VM) void {
+        for (self.stack.items) |*value| {
+            switch (value.*) {
+                .function => {
+                    value.function.object_header.marked = true;
+                    for (value.function.upvalues) |upvalue| {
+                        upvalue.object_header.marked = true;
+                    }
+                },
+                .nil => return,
+                else => {},
+            }
+        }
+    }
+
     pub fn run(self: *VM) !void {
         while (true) {
             const instruction = self.getNextInstruction();
@@ -103,6 +130,9 @@ pub const VM = struct {
                         },
                         .nil => {
                             std.debug.print("Nil\n", .{});
+                        },
+                        else => {
+                            std.debug.print("Cannot print\n", .{});
                         },
                     }
                 },
