@@ -5,6 +5,7 @@ const std = @import("std");
 pub const Prototype = struct {
     instructions: []Instruction,
     constants: []Value,
+    upvalues: []u8,
     arity: u8,
     register_count: u8,
 

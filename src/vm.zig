@@ -5,6 +5,8 @@ const Prototype = @import("prototype.zig").Prototype;
 const Instruction = @import("instruction.zig");
 const Upvalue = @import("object.zig").Upvalue;
 const ObjectHeader = @import("object.zig").ObjectHeader;
+const ObjectType = @import("object.zig").ObjectType;
+const Closure = @import("object.zig").Closure;
 
 const GC_THRESHOLD: comptime_int = 1024;
 
@@ -18,7 +20,7 @@ pub const VM = struct {
     function_prototypes: std.ArrayList(Prototype),
     stack: std.ArrayList(Value),
     upvalues: std.ArrayList(Upvalue),
-    objects: ?*ObjectHeader,
+    objects: std.SinglyLinkedList,
     bytes_allocated: u64,
     threshold: u64,
 
@@ -49,7 +51,7 @@ pub const VM = struct {
             .stack = .empty,
             .upvalues = .empty,
             .function_prototypes = .empty,
-            .objects = null,
+            .objects = .{},
             .bytes_allocated = 0,
             .threshold = GC_THRESHOLD,
         };
@@ -92,19 +94,84 @@ pub const VM = struct {
         call_info.bottom[index] = value;
     }
 
-    fn mark(self: *VM) void {
-        for (self.stack.items) |*value| {
+    fn mark(self: *VM) !void {
+        var work_list: std.ArrayList(*Value) = .empty;
+        defer work_list.deinit(self.allocator);
+        for (self.stack.items[0..self.getStackRange()]) |*value| {
+            try work_list.append(self.allocator, value);
+        }
+
+        while (work_list.items.len > 0) {
+            const value = work_list.pop();
             switch (value.*) {
                 .function => {
                     value.function.object_header.marked = true;
                     for (value.function.upvalues) |upvalue| {
-                        upvalue.object_header.marked = true;
+                        if (!upvalue.object_header.marked) {
+                            upvalue.object_header.marked = true;
+                            try work_list.append(self.allocator, upvalue.v);
+                        }
                     }
                 },
-                .nil => return,
                 else => {},
             }
         }
+    }
+
+    fn sweep(self: *VM) !void {
+        var it = self.objects.first;
+        while (it) |node| {
+            const next = node.next;
+            const obj: *ObjectHeader = @fieldParentPtr("node", node);
+            if (!obj.marked) {
+                self.objects.remove(node);
+                if (obj.type == .closure) {
+                    const closure: Closure = @fieldParentPtr("object_header", obj);
+                    closure.deinit();
+                }
+                self.allocator.destroy(obj);
+                self.bytes_allocated -= @sizeOf(switch (obj.type) {
+                    ObjectType.closure => Closure,
+                    ObjectType.upvalue => Upvalue,
+                });
+            } else {
+                obj.marked = false;
+            }
+            it = next;
+        }
+    }
+
+    fn getStackRange(self: *VM) void {
+        return @intFromPtr(self.getCurrentCallInfo().top) - @intFromPtr(self.call_info_stack.items[0].bottom);
+    }
+
+    fn markAndSweep(self: *VM) void {
+        self.mark();
+        self.sweep(self.objects);
+    }
+
+    fn createClosure(self: *VM, proto_index: u8) !*Closure {
+        const closure: *Closure = self.allocator.create(self.allocator, Closure);
+        self.objects.prepend(closure.object_header);
+
+        self.bytes_allocated += @sizeOf(Closure);
+        if (self.bytes_allocated > self.threshold) {
+            self.markAndSweep();
+        }
+
+        closure.allocator = self.allocator;
+        closure.function_prototype = self.function_prototypes[proto_index];
+        closure.object_header = ObjectHeader{ .marked = false, .node = null, .type = Closure };
+
+        const upvalues: std.ArrayList(*Upvalue) = .empty;
+
+        for (closure.function_prototype.upvalues) |upvalue_index| {
+            try upvalues.append(self.allcoator, &self.upvalues.items[upvalue_index]);
+        }
+
+        closure.upvalues = try upvalues.toOwnedSlice();
+
+        return closure;
     }
 
     pub fn run(self: *VM) !void {

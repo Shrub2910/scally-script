@@ -9,7 +9,7 @@ pub const ObjectType = enum {
 
 pub const Upvalue = struct {
     object_header: ObjectHeader,
-    p: *Value,
+    v: *Value,
     value: Value,
 };
 
@@ -26,6 +26,6 @@ pub const Closure = struct {
 
 pub const ObjectHeader = struct {
     type: ObjectType,
-    next: *ObjectHeader,
+    node: std.SinglyLinkedList.Node,
     marked: bool,
 };
