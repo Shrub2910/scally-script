@@ -14,8 +14,8 @@ pub const Upvalue = struct {
 };
 
 pub const Closure = struct {
-    allocator: std.mem.Allocator,
     object_header: ObjectHeader,
+    allocator: std.mem.Allocator,
     function_prototype: *Prototype,
     upvalues: []*Upvalue,
 

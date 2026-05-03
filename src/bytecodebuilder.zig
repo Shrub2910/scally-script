@@ -2,13 +2,14 @@ const std = @import("std");
 const Value = @import("value.zig").Value;
 const Instruction = @import("instruction.zig");
 const Prototype = @import("prototype.zig").Prototype;
+const UpvalueIndex = @import("prototype.zig").UpvalueIndex;
 const Upvalue = @import("object.zig").Upvalue;
 
 pub const ByteCodeBuilder = struct {
     allocator: std.mem.Allocator,
     constants: std.ArrayList(Value),
     instructions: std.ArrayList(Instruction.Instruction),
-    upvalues: std.ArrayList(u8),
+    upvalues: std.ArrayList(UpvalueIndex),
 
     pub fn init(allocator: std.mem.Allocator) ByteCodeBuilder {
         const byte_code_builder = ByteCodeBuilder{
@@ -63,7 +64,7 @@ pub const ByteCodeBuilder = struct {
         try self.constants.append(self.allocator, constant);
     }
 
-    pub fn addUpvalue(self: *ByteCodeBuilder, upvalue_index: u8) !void {
+    pub fn addUpvalueIndex(self: *ByteCodeBuilder, upvalue_index: UpvalueIndex) !void {
         try self.upvalues.append(self.allocator, upvalue_index);
     }
 };

@@ -1,10 +1,10 @@
 const Instruction = @import("instruction.zig").Instruction;
 const Value = @import("value.zig").Value;
-const Prototype = @import("prototype.zig").Prototype;
+const Closure = @import("object.zig").Closure;
 
 pub const CallInfo = struct {
     program_counter: [*]Instruction,
     top: [*]Value,
     bottom: [*]Value,
-    function: *Prototype,
+    function: *Closure,
 };
