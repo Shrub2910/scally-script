@@ -14,6 +14,10 @@ pub const Opcode = enum(u8) {
     jump,
     jump_equals,
     jump_not_equals,
+    create_closure,
+    call,
+    ret,
+    close_upvalues,
 };
 
 pub const ABC = packed struct {

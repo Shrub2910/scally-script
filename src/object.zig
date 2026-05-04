@@ -2,29 +2,30 @@ const std = @import("std");
 const Value = @import("value.zig").Value;
 const Prototype = @import("prototype.zig").Prototype;
 
-const ObjectType = enum {
+pub const ObjectType = enum {
     closure,
     upvalue,
 };
 
-const Upvalue = struct {
+pub const Upvalue = struct {
     object_header: ObjectHeader,
-    p: *Value,
+    v: *Value,
     value: Value,
 };
 
-const Closure = struct {
-    allocator: std.mem.Allocator,
+pub const Closure = struct {
     object_header: ObjectHeader,
+    allocator: std.mem.Allocator,
     function_prototype: *Prototype,
-    upvalues: []Upvalue,
+    upvalues: []*Upvalue,
 
     pub fn deinit(self: Closure) void {
         self.allocator.free(self.upvalues);
     }
 };
 
-const ObjectHeader = struct {
+pub const ObjectHeader = struct {
     type: ObjectType,
+    node: std.SinglyLinkedList.Node,
     marked: bool,
 };

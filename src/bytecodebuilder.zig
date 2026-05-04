@@ -2,16 +2,21 @@ const std = @import("std");
 const Value = @import("value.zig").Value;
 const Instruction = @import("instruction.zig");
 const Prototype = @import("prototype.zig").Prototype;
+const UpvalueIndex = @import("prototype.zig").UpvalueIndex;
+const Upvalue = @import("object.zig").Upvalue;
+
 pub const ByteCodeBuilder = struct {
     allocator: std.mem.Allocator,
     constants: std.ArrayList(Value),
     instructions: std.ArrayList(Instruction.Instruction),
+    upvalues: std.ArrayList(UpvalueIndex),
 
     pub fn init(allocator: std.mem.Allocator) ByteCodeBuilder {
         const byte_code_builder = ByteCodeBuilder{
             .allocator = allocator,
             .constants = .empty,
             .instructions = .empty,
+            .upvalues = .empty,
         };
 
         return byte_code_builder;
@@ -22,6 +27,7 @@ pub const ByteCodeBuilder = struct {
             .arity = arity,
             .constants = try self.constants.toOwnedSlice(self.allocator),
             .instructions = try self.instructions.toOwnedSlice(self.allocator),
+            .upvalues = try self.upvalues.toOwnedSlice(self.allocator),
             .register_count = register_count,
         };
 
@@ -56,5 +62,9 @@ pub const ByteCodeBuilder = struct {
 
     pub fn addConstant(self: *ByteCodeBuilder, constant: Value) !void {
         try self.constants.append(self.allocator, constant);
+    }
+
+    pub fn addUpvalueIndex(self: *ByteCodeBuilder, upvalue_index: UpvalueIndex) !void {
+        try self.upvalues.append(self.allocator, upvalue_index);
     }
 };
