@@ -47,7 +47,7 @@ pub const VM = struct {
         });
 
         try vm.function_prototypes.append(allocator, main_function);
-        try vm.callFunction(try vm.createClosure(0));
+        try vm.callFunction(vm.stack.items.ptr, try vm.createClosure(0));
 
         return vm;
     }
@@ -200,12 +200,12 @@ pub const VM = struct {
         return closure;
     }
 
-    pub fn callFunction(self: *VM, function: *Closure) !void {
+    pub fn callFunction(self: *VM, bottom: [*]Value, function: *Closure) !void {
         try self.call_info_stack.append(self.allocator, CallInfo{
             .function = function,
             .program_counter = function.function_prototype.instructions.ptr,
-            .bottom = self.getCurrentCallInfo().top,
-            .top = self.getCurrentCallInfo().top + function.function_prototype.register_count + 1,
+            .bottom = bottom,
+            .top = bottom + function.function_prototype.register_count + 1,
         });
     }
 
