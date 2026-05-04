@@ -209,11 +209,11 @@ pub const VM = struct {
         });
     }
 
-    pub fn returnFromFunction(self: *VM, return_index: u8) !void {
+    pub fn returnFromFunction(self: *VM, return_index: u8) void {
         const call_info: *CallInfo = self.getCurrentCallInfo();
 
         var index = self.upvalues.items.len - 1;
-        while (index >= 0) {
+        while (true) : (index -= 1) {
             const upvalue = self.upvalues.items[index];
             if (upvalue.v < call_info.bottom) break;
 
@@ -222,15 +222,27 @@ pub const VM = struct {
             upvalue.value = upvalue.v.*;
             upvalue.v = &upvalue.value;
 
-            index -= 1;
-
             _ = self.upvalues.pop();
+
+            if (index == 0) break;
         }
 
         const return_value_address: *Value = call_info.bottom - 1; // Offset might change if I decide to add var args
         return_value_address.* = self.getRegister(return_index).*;
 
         _ = self.call_info_stack.pop();
+    }
+
+    pub fn closeUpvalues(self: *VM, amount: u8) !void {
+        var i = amount;
+        while (true) : (i -= 1) {
+            const upvalue: *Upvalue = self.upvalues.pop() orelse return;
+
+            upvalue.value = upvalue.v.*;
+            upvalue.v = &upvalue.value;
+
+            if (i == 0) break;
+        }
     }
 
     pub fn run(self: *VM) !void {
