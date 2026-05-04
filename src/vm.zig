@@ -215,7 +215,7 @@ pub const VM = struct {
         var index = self.upvalues.items.len - 1;
         while (true) : (index -= 1) {
             const upvalue = self.upvalues.items[index];
-            if (upvalue.v < call_info.bottom) break;
+            if (@intFromPtr(upvalue.v) < @intFromPtr(call_info.bottom)) break;
 
             // Since only the value pointer is ever accessed
             // The value pointer must now point to the value inside the upvalue
@@ -227,8 +227,8 @@ pub const VM = struct {
             if (index == 0) break;
         }
 
-        const return_value_address: *Value = call_info.bottom - 1; // Offset might change if I decide to add var args
-        return_value_address.* = self.getRegister(return_index).*;
+        const return_value_address: [*]Value = call_info.bottom - 1; // Offset might change if I decide to add var args
+        return_value_address[0] = self.getRegister(return_index).*;
 
         _ = self.call_info_stack.pop();
     }
@@ -331,6 +331,24 @@ pub const VM = struct {
                     if (a.boolean and opcode == .jump_equals or !a.boolean and opcode == .jump_not_equals) {
                         self.getCurrentCallInfo().program_counter += @as(usize, @bitCast(@as(isize, instruction.operand.ad.d)));
                     }
+                },
+                Instruction.Opcode.create_closure => {
+                    const destination: *Value = self.getRegister(instruction.operand.abc.a);
+                    destination.* = Value{ .function = try self.createClosure(instruction.operand.abc.b) };
+                },
+                Instruction.Opcode.call => {
+                    // Convert to many item pointer to perform arithmetic
+                    const a: [*]Value = self.getRegister(instruction.operand.ad.a)[0..1];
+
+                    if (a[0] != .function) return RuntimeError.type_error;
+
+                    try self.callFunction(a + 1, a[0].function);
+                },
+                Instruction.Opcode.ret => {
+                    self.returnFromFunction(instruction.operand.ad.a);
+                },
+                Instruction.Opcode.close_upvalues => {
+                    try self.closeUpvalues(instruction.operand.ad.a);
                 },
             }
         }
