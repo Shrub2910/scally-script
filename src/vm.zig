@@ -274,6 +274,12 @@ pub const VM = struct {
                         },
                     }
                 },
+                Instruction.Opcode.move => {
+                    const destination: *Value = self.getRegister(instruction.operand.abc.a);
+                    const source: *Value = self.getRegister(instruction.operand.abc.b);
+
+                    destination.* = source.*;
+                },
                 Instruction.Opcode.load_integer => {
                     const register = instruction.operand.ad.a;
                     const value: i48 = instruction.operand.ad.d;
@@ -349,6 +355,18 @@ pub const VM = struct {
                 },
                 Instruction.Opcode.close_upvalues => {
                     try self.closeUpvalues(instruction.operand.ad.a);
+                },
+                Instruction.Opcode.get_upvalue => {
+                    const destination: *Value = self.getRegister(instruction.operand.abc.a);
+                    const source: *Upvalue = self.getCurrentCallInfo().function.upvalues[instruction.operand.abc.b];
+
+                    destination.* = source.v.*;
+                },
+                Instruction.Opcode.set_upvalue => {
+                    const destination: *Upvalue = self.getCurrentCallInfo().function.upvalues[instruction.operand.abc.a];
+                    const source: *Value = self.getRegister(instruction.operand.abc.b);
+
+                    destination.v.* = source.*;
                 },
             }
         }

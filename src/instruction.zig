@@ -1,6 +1,7 @@
 pub const Opcode = enum(u8) {
     halt = 0,
     echo,
+    move,
     load_integer,
     add,
     subtract,
@@ -17,6 +18,8 @@ pub const Opcode = enum(u8) {
     create_closure,
     call,
     ret,
+    get_upvalue,
+    set_upvalue,
     close_upvalues,
 };
 
