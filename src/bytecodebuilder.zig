@@ -31,6 +31,10 @@ pub const ByteCodeBuilder = struct {
             .register_count = register_count,
         };
 
+        self.constants = .empty;
+        self.instructions = .empty;
+        self.upvalues = .empty;
+
         return prototype;
     }
 

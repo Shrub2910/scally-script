@@ -52,7 +52,7 @@ pub const VM = struct {
         return vm;
     }
 
-    pub fn deinit(self: *VM) void {
+    pub fn deinit(self: *VM) !void {
         self.call_info_stack.deinit(self.allocator);
 
         for (self.function_prototypes.items) |*prototype| {
@@ -61,6 +61,9 @@ pub const VM = struct {
 
         self.function_prototypes.deinit(self.allocator);
         self.stack.deinit(self.allocator);
+        self.upvalues.deinit(self.allocator);
+
+        try self.sweep();
     }
 
     pub fn getCurrentCallInfo(self: *VM) *CallInfo {
@@ -121,14 +124,18 @@ pub const VM = struct {
             const obj: *ObjectHeader = @fieldParentPtr("node", node);
             if (!obj.marked) {
                 self.objects.remove(node);
-                if (obj.type == .closure) {
-                    const closure: *Closure = @fieldParentPtr("object_header", obj);
-                    closure.deinit();
-                }
-                self.allocator.destroy(obj);
                 switch (obj.type) {
-                    ObjectType.closure => self.bytes_allocated -= @sizeOf(Closure),
-                    ObjectType.upvalue => self.bytes_allocated -= @sizeOf(Upvalue),
+                    .closure => {
+                        const closure: *Closure = @fieldParentPtr("object_header", obj);
+                        closure.deinit();
+                        self.allocator.destroy(closure);
+                        self.bytes_allocated -= @sizeOf(Closure);
+                    },
+                    .upvalue => {
+                        const upvalue: *Upvalue = @fieldParentPtr("object_header", obj);
+                        self.allocator.destroy(upvalue);
+                        self.bytes_allocated -= @sizeOf(Upvalue);
+                    },
                 }
             } else {
                 obj.marked = false;
@@ -165,12 +172,13 @@ pub const VM = struct {
 
         const value: *Value = self.getRegister(upvalue_index.local);
 
-        var index = self.upvalues.items.len - 1;
-        while (index >= 0) {
+        var index = self.upvalues.items.len;
+        while (index > 0) {
+            index -= 1;
+
             const upvalue = self.upvalues.items[index];
             if (@intFromPtr(upvalue.v) < @intFromPtr(self.getCurrentCallInfo().bottom)) break;
             if (upvalue.v == value) return upvalue;
-            index -= 1;
         }
 
         return try self.createUpvalue(upvalue_index.local);
@@ -212,8 +220,10 @@ pub const VM = struct {
     pub fn returnFromFunction(self: *VM, return_index: u8) void {
         const call_info: *CallInfo = self.getCurrentCallInfo();
 
-        var index = self.upvalues.items.len - 1;
-        while (true) : (index -= 1) {
+        var index = self.upvalues.items.len;
+        while (index > 0) {
+            index -= 1;
+
             const upvalue = self.upvalues.items[index];
             if (@intFromPtr(upvalue.v) < @intFromPtr(call_info.bottom)) break;
 
@@ -223,8 +233,6 @@ pub const VM = struct {
             upvalue.v = &upvalue.value;
 
             _ = self.upvalues.pop();
-
-            if (index == 0) break;
         }
 
         const return_value_address: [*]Value = call_info.bottom - 1; // Offset might change if I decide to add var args
