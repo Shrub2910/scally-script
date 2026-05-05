@@ -8,15 +8,16 @@ pub const UpvalueIndex = union(enum) {
 };
 
 pub const Prototype = struct {
+    allocator: std.mem.Allocator,
     instructions: []Instruction,
     constants: []Value,
     upvalues: []UpvalueIndex,
     arity: u8,
     register_count: u8,
 
-    pub fn deinit(self: *Prototype, allocator: std.mem.Allocator) void {
-        allocator.free(self.instructions);
-        allocator.free(self.constants);
-        allocator.free(self.upvalues);
+    pub fn deinit(self: *Prototype) void {
+        self.allocator.free(self.instructions);
+        self.allocator.free(self.constants);
+        self.allocator.free(self.upvalues);
     }
 };

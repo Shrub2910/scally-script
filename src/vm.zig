@@ -56,7 +56,7 @@ pub const VM = struct {
         self.call_info_stack.deinit(self.allocator);
 
         for (self.function_prototypes.items) |*prototype| {
-            prototype.deinit(self.allocator);
+            prototype.deinit();
         }
 
         self.function_prototypes.deinit(self.allocator);

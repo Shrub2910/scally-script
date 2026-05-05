@@ -24,6 +24,7 @@ pub const ByteCodeBuilder = struct {
 
     pub fn finalize(self: *ByteCodeBuilder, arity: u8, register_count: u8) !Prototype {
         const prototype = Prototype{
+            .allocator = self.allocator,
             .arity = arity,
             .constants = try self.constants.toOwnedSlice(self.allocator),
             .instructions = try self.instructions.toOwnedSlice(self.allocator),
